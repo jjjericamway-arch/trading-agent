@@ -1,0 +1,55 @@
+
+{
+  "backtest": {
+    "years": 3,
+    "warmup_calendar_days": 180,
+    "initial_capital_per_symbol": 100000,
+    "entry_score_min": 3,
+    "exit_score_max": 1,
+    "signal_timing": "signal_on_close_execute_next_trading_day_open",
+    "slippage_rate_per_side": 0.001,
+    "taiwan_lot_size": 1000,
+    "taiwan_fractional_shares": false,
+    "us_fractional_shares": true,
+    "force_close_at_end": false
+  },
+  "symbols": {
+    "universe_file": "universe.json",
+    "watchlist_file": "watchlist.json",
+    "taiwan_bond_etfs": [
+      "00679B.TWO",
+      "00687B.TWO"
+    ]
+  },
+  "costs": {
+    "taiwan": {
+      "commission_buy_rate": 0.001425,
+      "commission_sell_rate": 0.001425,
+      "commission_discount": 1.0,
+      "stock_sell_tax_rate": 0.003,
+      "etf_sell_tax_rate": 0.001,
+      "bond_etf_sell_tax_rate": 0.0
+    },
+    "us": {
+      "commission_buy_rate": 0.0,
+      "commission_sell_rate": 0.0,
+      "sec_section_31_sell_rate": 0.0000206
+    }
+  },
+  "outputs": {
+    "report_json": "backtest_report.json",
+    "trades_csv": "backtest_trades.csv"
+  },
+  "notes": [
+    "每檔標的獨立使用100000初始資金，台股以TWD、美股以USD計算。",
+    "跨市場僅比較報酬率，不直接加總不同幣別本金。",
+    "台股第一版以整張1000股交易，美股允許小數股。",
+    "台股券商手續費暫以國泰證券牌告費率計算，不套用折扣。",
+    "債券ETF賣出交易稅暫設0%，實際適用資格仍須核實。",
+    "美股SEC Section 31費率為簡化假設，未依三年歷史費率逐期調整。",
+    "每次買賣均計入0.1%滑價。",
+    "行情使用yfinance auto_adjust=True，價格經調整，成交量未以相同方式調整。",
+    "現行40檔股票池存在倖存者偏誤。",
+    "未納入最低手續費、匯兌成本、ADR費用及其他券商特殊費用。"
+  ]
+}
