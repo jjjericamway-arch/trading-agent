@@ -750,9 +750,17 @@ def main():
     if not symbols:
         raise ValueError("股票清單為空，請檢查 JSON 設定。")
 
-    # 以 UTC 日期設定回測區間。
-    # 交易資料仍由各市場自己的交易日曆決定。
-    end_date = datetime.now(timezone.utc).date()
+   # ========================================================
+# 設定回測資料截止日
+# ========================================================
+
+# 保守排除當日尚未完成的日 K 資料。
+# 使用 UTC 昨日作為截止日，避免盤中資料進入回測。
+# 代價是可能少使用最近一個已完成交易日的行情。
+end_date = (
+    datetime.now(timezone.utc).date()
+    - timedelta(days=1)
+)
 
     start_date = end_date - timedelta(
         days=365 * config["backtest"]["years"]
