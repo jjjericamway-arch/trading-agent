@@ -8,7 +8,7 @@
     "exit_score_max": 1,
     "signal_timing": "signal_on_close_execute_next_trading_day_open",
     "slippage_rate_per_side": 0.001,
-    "taiwan_lot_size": 1000,
+    "taiwan_lot_size": 1,
     "taiwan_fractional_shares": false,
     "us_fractional_shares": true,
     "force_close_at_end": false
