@@ -376,7 +376,12 @@ def backtest_one(ticker, universe, config, start_date, end_date):
     position = None
 
     trades = []
-    equity_records = []
+
+    # 初始資金納入資產曲線，避免低估最大回撤。
+    equity_records = [{
+        "date": data.index[0] - pd.Timedelta(days=1),
+        "equity": initial_capital
+    }]
 
    
     # 建立每日交易資料。
