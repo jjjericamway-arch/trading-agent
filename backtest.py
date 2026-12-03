@@ -747,7 +747,7 @@ def main():
 
     symbols = get_symbols(universe, watchlist)
 
-        if not symbols:
+    if not symbols:
         raise ValueError("股票清單為空，請檢查 JSON 設定。")
 
     # ========================================================
