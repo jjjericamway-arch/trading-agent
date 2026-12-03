@@ -613,11 +613,21 @@ def backtest_one(ticker, universe, config, start_date, end_date):
     # 九、買進持有比較基準
     # ========================================================
 
+  
+    # ========================================================
+    # 九、買進持有比較基準
+    # ========================================================
+
+    # 使用回測期間第一個交易日開盤價買進。
     first_open = float(data.iloc[0]["Open"])
+
+    # 使用回測期間最後一個交易日收盤價估值。
     last_close = float(data.iloc[-1]["Close"])
 
+    # 計算買進持有可購買的股數。
     if market == "taiwan":
 
+        # 台股以整張為單位，買進成本也納入資金限制。
         lot_size = config["backtest"]["taiwan_lot_size"]
 
         one_lot_cost = (
@@ -640,16 +650,18 @@ def backtest_one(ticker, universe, config, start_date, end_date):
 
     else:
 
+        # 美股允許小數股，預先將買進成本納入股數計算。
         estimated_rate = (
             config["backtest"]["slippage_rate_per_side"]
             + config["costs"]["us"]["commission_buy_rate"]
         )
 
         benchmark_shares = (
-            initial_capital
-            / (first_open * (1 + estimated_rate))
+            initial_capital / (first_open * (1 + estimated_rate))
+            if first_open > 0 else 0
         )
 
+    # 計算實際買進成本。
     benchmark_buy_cost = calculate_cost(
         first_open,
         benchmark_shares,
@@ -659,6 +671,17 @@ def backtest_one(ticker, universe, config, start_date, end_date):
         config
     )
 
+    # 扣除買進本金及成本後，保留未使用現金。
+    remaining_cash = (
+        initial_capital
+        - first_open * benchmark_shares
+        - benchmark_buy_cost
+    )
+
+    # 避免浮點運算造成極小的負數。
+    remaining_cash = max(0.0, remaining_cash)
+
+    # 假設期末以最後收盤價賣出，計算賣出成本。
     benchmark_sell_cost = calculate_cost(
         last_close,
         benchmark_shares,
@@ -668,15 +691,19 @@ def backtest_one(ticker, universe, config, start_date, end_date):
         config
     )
 
+    # 期末資產 = 剩餘現金 + 股票市值 - 假設賣出成本。
     benchmark_final = (
-        benchmark_shares * last_close
+        remaining_cash
+        + benchmark_shares * last_close
         - benchmark_sell_cost
     )
 
+    # 計算買進持有總報酬率。
     benchmark_return = (
         benchmark_final / initial_capital - 1
         if benchmark_shares > 0 else 0
     )
+
 
     return {
         "ticker": ticker,
