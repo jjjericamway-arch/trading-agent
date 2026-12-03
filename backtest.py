@@ -411,7 +411,7 @@ def backtest_one(ticker, universe, config, start_date, end_date):
 
                 if market == "taiwan":
 
-                    # 台股以整張為單位計算可買股數。
+                    # 台股以1股為單位計算可買股數。
                     lot_size = config["backtest"]["taiwan_lot_size"]
 
                     lot_cost = (
@@ -632,7 +632,7 @@ def backtest_one(ticker, universe, config, start_date, end_date):
     # 計算買進持有可購買的股數。
     if market == "taiwan":
 
-        # 台股以整張為單位，買進成本也納入資金限制。
+        # 台股以1股為單位，買進成本也納入資金限制。
         lot_size = config["backtest"]["taiwan_lot_size"]
 
         one_lot_cost = (
