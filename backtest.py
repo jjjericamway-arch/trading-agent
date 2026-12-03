@@ -378,31 +378,35 @@ def backtest_one(ticker, universe, config, start_date, end_date):
     trades = []
     equity_records = []
 
+   
+    # 建立每日交易資料。
     rows = list(data.iterrows())
 
-    # 每日收盤產生訊號，下一交易日開盤執行。
-    for index, (signal_date, signal_row) in enumerate(rows):
+    # pending_action 儲存前一交易日收盤產生的訊號。
+    # 下一交易日開盤才會執行。
+    pending_action = None
 
-        # 最後一個交易日沒有下一交易日資料，不執行新交易。
-        if index + 1 < len(rows):
+    entry_threshold = config["backtest"]["entry_score_min"]
+    exit_threshold = config["backtest"]["exit_score_max"]
 
-            execution_date, execution_row = rows[index + 1]
+    for index, (current_date, current_row) in enumerate(rows):
 
-            execution_open = float(execution_row["Open"])
-            score = int(signal_row["Score"])
+        # ====================================================
+        # A. 先執行前一交易日收盤產生的訊號
+        # ====================================================
 
-            entry_threshold = config["backtest"]["entry_score_min"]
-            exit_threshold = config["backtest"]["exit_score_max"]
+        if pending_action is not None:
+
+            execution_open = float(current_row["Open"])
 
             # ----------------------------
-            # 進場條件
+            # 執行買進
             # ----------------------------
-
-            if shares == 0 and score >= entry_threshold:
+            if pending_action == "buy" and shares == 0:
 
                 if market == "taiwan":
 
-                    # 台股第一版僅允許整張交易。
+                    # 台股以整張為單位計算可買股數。
                     lot_size = config["backtest"]["taiwan_lot_size"]
 
                     lot_cost = (
@@ -424,7 +428,7 @@ def backtest_one(ticker, universe, config, start_date, end_date):
 
                 else:
 
-                    # 美股第一版允許小數股。
+                    # 美股允許小數股。
                     estimated_rate = (
                         config["backtest"]["slippage_rate_per_side"]
                         + config["costs"]["us"]["commission_buy_rate"]
@@ -445,24 +449,25 @@ def backtest_one(ticker, universe, config, start_date, end_date):
                         config
                     )
 
-                    total_cost = execution_open * quantity + entry_cost
+                    total_spent = (
+                        execution_open * quantity + entry_cost
+                    )
 
-                    if total_cost <= cash + 1e-8:
+                    if total_spent <= cash + 1e-8:
 
-                        cash -= total_cost
+                        cash -= total_spent
                         shares = float(quantity)
 
                         position = {
-                            "entry_date": execution_date,
+                            "entry_date": current_date,
                             "entry_price": execution_open,
                             "entry_cost": entry_cost
                         }
 
             # ----------------------------
-            # 出場條件
+            # 執行賣出
             # ----------------------------
-
-            elif shares > 0 and score <= exit_threshold:
+            elif pending_action == "sell" and shares > 0:
 
                 exit_cost = calculate_cost(
                     execution_open,
@@ -494,7 +499,7 @@ def backtest_one(ticker, universe, config, start_date, end_date):
                         pd.Timestamp(position["entry_date"]).date()
                     ),
                     "exit_date": str(
-                        pd.Timestamp(execution_date).date()
+                        pd.Timestamp(current_date).date()
                     ),
                     "entry_price": position["entry_price"],
                     "exit_price": execution_open,
@@ -506,7 +511,7 @@ def backtest_one(ticker, universe, config, start_date, end_date):
                     "entry_cost": position["entry_cost"],
                     "exit_cost": exit_cost,
                     "holding_days": (
-                        pd.Timestamp(execution_date)
+                        pd.Timestamp(current_date)
                         - pd.Timestamp(position["entry_date"])
                     ).days
                 })
@@ -515,15 +520,38 @@ def backtest_one(ticker, universe, config, start_date, end_date):
                 shares = 0.0
                 position = None
 
-        # 當日收盤後的資產估值。
-        close_price = float(signal_row["Close"])
+            # 已執行的訊號清除。
+            pending_action = None
 
+        # ====================================================
+        # B. 當日收盤後計算資產價值
+        # ====================================================
+
+        close_price = float(current_row["Close"])
+
+        # 只使用當日收盤後已知的持倉及現金計算資產。
         equity = cash + shares * close_price
 
         equity_records.append({
-            "date": signal_date,
+            "date": current_date,
             "equity": equity
         })
+
+        # ====================================================
+        # C. 使用當日收盤資料產生下一交易日訊號
+        # ====================================================
+
+        score = int(current_row["Score"])
+
+        if shares == 0 and score >= entry_threshold:
+            pending_action = "buy"
+
+        elif shares > 0 and score <= exit_threshold:
+            pending_action = "sell"
+
+    # 回測結束時不執行最後一日收盤才產生的訊號。
+    # 未平倉部位保留，並以最後收盤價估值。
+
 
     # ========================================================
     # 八、績效計算
